@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>브레인스토밍 실습</title>
+
+<!-- ✅ 여기만 수정하세요: Firebase URL을 본인 것으로 교체 -->
+<script>
+  const FIREBASE_URL = "https://brainstorm-class-default-rtdb.asia-southeast1.firebasedatabase.app";
+  // 예시: "https://brainstorm-class-abc12-default-rtdb.asia-southeast1.firebasedatabase.app"
+</script>
+
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&family=JetBrains+Mono:wght@400;700&display=swap');
+
+:root {
+  --bg: #f0ede8;
+  --bg2: #e8e4de;
+  --surface: #faf8f5;
+  --surface2: #f0ede8;
+  --border: #d8d2c8;
+  --border2: #c8c0b4;
+  --text: #1a1714;
+  --text2: #5a5248;
+  --muted: #9a9088;
+  --accent: #c8440c;
+  --accent2: #1a7a4a;
+  --accent3: #1a4a8a;
+  --yellow: #e8a820;
+  --shadow: rgba(26,23,20,.12);
+}
+
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{height:100%;overflow:hidden;}
+body{font-family:'Noto Sans KR',sans-serif;background:var(--bg);color:var(--text);display:flex;flex-direction:column;}
+
+#topbar{
+  height:54px;padding:0 20px;
+  background:var(--surface);border-bottom:2px solid var(--text);
+  display:flex;align-items:center;gap:16px;flex-shrink:0;
+  position:relative;z-index:200;
+}
+.logo{font-family:'JetBrains Mono',monospace;font-weight:700;font-size:13px;letter-spacing:2px;color:var(--accent);white-space:nowrap;}
+.topic-pill{
+  flex:1;padding:6px 14px;
+  background:var(--bg2);border:1.5px solid var(--border2);
+  border-radius:4px;font-size:13px;color:var(--text2);
+  max-width:500px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer;
+}
+.topic-pill strong{color:var(--text);}
+.topbar-stats{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--muted);display:flex;gap:12px;white-space:nowrap;}
+.topbar-stats b{color:var(--text);}
+.mode-tabs{display:flex;gap:0;border:1.5px solid var(--border2);border-radius:4px;overflow:hidden;}
+.mode-tab{padding:5px 14px;font-size:12px;font-weight:700;font-family:inherit;background:transparent;color:var(--muted);border:none;cursor:pointer;transition:all .15s;white-space:nowrap;}
+.mode-tab.active{background:var(--text);color:var(--surface);}
+
+#workspace{flex:1;display:flex;overflow:hidden;}
+
+#left-panel{
+  width:320px;flex-shrink:0;background:var(--surface);
+  border-right:2px solid var(--text);display:flex;flex-direction:column;overflow:hidden;
+}
+.lp-section{padding:16px;border-bottom:1.5px solid var(--border);}
+.sec-label{font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:700;letter-spacing:2px;color:var(--muted);text-transform:uppercase;margin-bottom:10px;}
+
+input.field,textarea.field{
+  width:100%;padding:8px 10px;background:var(--bg2);border:1.5px solid var(--border2);
+  border-radius:4px;color:var(--text);font-family:inherit;font-size:13px;transition:border-color .15s;
+}
+input.field:focus,textarea.field:focus{outline:none;border-color:var(--accent);}
+textarea.field{resize:none;min-height:72px;line-height:1.6;}
+textarea.field::placeholder{color:var(--muted);}
+.gap{height:8px;}
+
+.btn-primary{
+  width:100%;padding:9px;background:var(--accent);color:#fff;border:none;border-radius:4px;
+  font-family:inherit;font-weight:700;font-size:13px;cursor:pointer;transition:all .15s;
+  display:flex;align-items:center;justify-content:center;gap:6px;
+}
+.btn-primary:hover{filter:brightness(1.1);}
+.btn-primary:disabled{opacity:.45;cursor:not-allowed;}
+.btn-outline{
+  width:100%;padding:8px;background:transparent;color:var(--text2);border:1.5px solid var(--border2);
+  border-radius:4px;font-family:inherit;font-size:12px;font-weight:600;cursor:pointer;transition:all .15s;
+}
+.btn-outline:hover{border-color:var(--text);color:var(--text);}
+
+#idea-pool-wrap{
+  flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px;
+}
+#idea-pool-wrap::-webkit-scrollbar{width:3px;}
+#idea-pool-wrap::-webkit-scrollbar-thumb{background:var(--border2);}
+
+.pool-card{
+  background:var(--surface2);border:1.5px solid var(--border);border-radius:6px;padding:10px 12px;
+  cursor:grab;user-select:none;transition:all .15s;position:relative;
+}
+.pool-card:hover{border-color:var(--accent);box-shadow:0 2px 8px var(--shadow);}
+.pool-card.dragging{opacity:.4;cursor:grabbing;}
+.pool-card.in-group{border-color:var(--border2);opacity:.6;}
+.pool-card .pc-author{font-size:10px;font-weight:700;letter-spacing:1px;color:var(--muted);margin-bottom:5px;}
+.pool-card .pc-text{font-size:12px;line-height:1.55;color:var(--text);}
+.pool-card .pc-foot{display:flex;align-items:center;justify-content:space-between;margin-top:7px;}
+.like-btn{
+  background:none;border:1px solid var(--border);border-radius:20px;padding:2px 8px;
+  font-size:10px;color:var(--muted);cursor:pointer;font-family:inherit;transition:all .15s;
+}
+.like-btn:hover,.like-btn.liked{background:rgba(232,168,32,.15);border-color:var(--yellow);color:var(--yellow);}
+.pc-time{font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--muted);}
+.pool-card .group-tag{font-size:9px;font-weight:700;padding:2px 6px;border-radius:3px;display:inline-block;margin-top:4px;}
+
+#group-board{flex:1;overflow:auto;padding:20px;display:flex;flex-direction:column;position:relative;}
+
+#board-empty{
+  position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:12px;pointer-events:none;
+}
+#board-empty .big-icon{font-size:48px;}
+#board-empty p{font-size:14px;color:var(--muted);text-align:center;line-height:1.8;}
+
+.groups-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;}
+.btn-new-group{
+  padding:7px 16px;background:var(--accent2);color:#fff;border:none;border-radius:4px;
+  font-family:inherit;font-weight:700;font-size:12px;cursor:pointer;transition:all .15s;
+  display:flex;align-items:center;gap:6px;
+}
+.btn-new-group:hover{filter:brightness(1.1);}
+#groups-container{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start;}
+
+.group-card{width:260px;background:var(--surface);border:2px solid var(--text);border-radius:8px;overflow:hidden;flex-shrink:0;transition:box-shadow .2s;}
+.group-card.drag-over{box-shadow:0 0 0 3px var(--accent2);}
+.gc-header{padding:10px 14px;display:flex;align-items:center;gap:8px;border-bottom:1.5px solid var(--border);}
+.gc-color{width:10px;height:10px;border-radius:2px;flex-shrink:0;}
+.gc-name{
+  flex:1;font-weight:700;font-size:13px;background:transparent;border:none;color:var(--text);
+  font-family:inherit;cursor:text;border-bottom:1px dashed transparent;padding:1px 2px;
+}
+.gc-name:focus{outline:none;border-bottom-color:var(--border2);}
+.gc-count{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--muted);white-space:nowrap;}
+.gc-del{background:none;border:none;cursor:pointer;color:var(--muted);font-size:14px;padding:0 2px;transition:color .15s;line-height:1;}
+.gc-del:hover{color:var(--accent);}
+.gc-drop-zone{min-height:80px;padding:10px;display:flex;flex-direction:column;gap:8px;transition:background .15s;}
+.gc-drop-zone.drag-over-zone{background:rgba(26,122,74,.08);}
+.gc-drop-hint{text-align:center;font-size:11px;color:var(--muted);padding:20px 0;border:1.5px dashed var(--border);border-radius:4px;}
+.gc-idea{
+  background:var(--bg2);border:1px solid var(--border);border-radius:5px;padding:8px 10px;
+  position:relative;cursor:grab;transition:all .15s;font-size:12px;line-height:1.5;user-select:none;
+}
+.gc-idea:hover{border-color:var(--accent);background:var(--surface);}
+.gc-idea .gi-author{font-size:9px;font-weight:700;letter-spacing:1px;color:var(--muted);margin-bottom:3px;}
+.gc-idea .gi-remove{
+  position:absolute;top:5px;right:6px;background:none;border:none;cursor:pointer;
+  font-size:12px;color:var(--border2);line-height:1;transition:color .15s;
+}
+.gc-idea .gi-remove:hover{color:var(--accent);}
+.gc-idea.dragging{opacity:.35;}
+
+#right-panel{
+  width:260px;flex-shrink:0;background:var(--surface);
+  border-left:2px solid var(--text);display:flex;flex-direction:column;overflow-y:auto;
+}
+#right-panel::-webkit-scrollbar{width:3px;}
+#right-panel::-webkit-scrollbar-thumb{background:var(--border2);}
+.rp-section{padding:16px;border-bottom:1.5px solid var(--border);}
+
+#ai-result{
+  margin-top:10px;font-size:11px;line-height:1.8;color:var(--text2);
+  background:var(--bg2);border:1px solid var(--border);border-radius:4px;padding:10px;
+  display:none;max-height:220px;overflow-y:auto;white-space:pre-wrap;
+}
+.p-item{display:flex;align-items:center;justify-content:space-between;padding:6px 8px;background:var(--bg2);border-radius:4px;margin-bottom:6px;font-size:12px;}
+.p-dot{width:6px;height:6px;border-radius:50%;margin-right:7px;display:inline-block;}
+.p-cnt{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--muted);}
+.btn-danger{
+  width:100%;padding:8px;background:rgba(200,68,12,.08);color:var(--accent);
+  border:1.5px solid rgba(200,68,12,.3);border-radius:4px;font-family:inherit;
+  font-size:12px;font-weight:700;cursor:pointer;transition:all .15s;
+}
+.btn-danger:hover{background:rgba(200,68,12,.15);}
+
+#toast{
+  position:fixed;bottom:24px;left:50%;transform:translateX(-50%);
+  background:var(--text);color:var(--surface);padding:10px 22px;border-radius:30px;
+  font-size:12px;font-weight:600;z-index:9999;opacity:0;pointer-events:none;transition:opacity .25s;white-space:nowrap;
+}
+#toast.show{opacity:1;}
+
+#loading{
+  position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;
+  flex-direction:column;gap:16px;z-index:9000;transition:opacity .4s;
+}
+#loading.hide{opacity:0;pointer-events:none;}
+.spinner{width:32px;height:32px;border:2px solid var(--border2);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+
+#topic-modal{display:none;position:fixed;inset:0;z-index:500;background:rgba(0,0,0,.35);align-items:center;justify-content:center;}
+#topic-modal.open{display:flex;}
+.modal-box{background:var(--surface);border:2px solid var(--text);border-radius:8px;padding:28px 24px;width:420px;max-width:90vw;}
+.modal-box h3{font-size:16px;margin-bottom:16px;}
+.modal-box .row{display:flex;gap:8px;margin-top:10px;}
+
+#summary-view{display:none;padding:20px;overflow-y:auto;flex:1;}
+.sv-group{margin-bottom:24px;}
+.sv-group-title{font-size:14px;font-weight:900;margin-bottom:10px;padding-bottom:6px;border-bottom:2px solid var(--text);display:flex;align-items:center;gap:8px;}
+.sv-dot{width:10px;height:10px;border-radius:2px;display:inline-block;}
+.sv-ideas{display:flex;flex-wrap:wrap;gap:8px;}
+.sv-chip{padding:5px 12px;border-radius:20px;font-size:12px;background:var(--bg2);border:1px solid var(--border);color:var(--text);}
+
+/* 연결 상태 표시 */
+#conn-status{
+  font-family:'JetBrains Mono',monospace;font-size:10px;
+  padding:3px 8px;border-radius:10px;white-space:nowrap;
+}
+#conn-status.ok{background:rgba(26,122,74,.15);color:var(--accent2);}
+#conn-status.err{background:rgba(200,68,12,.15);color:var(--accent);}
+
+@media(max-width:900px){
+  #left-panel{width:260px;}
+  #right-panel{display:none;}
+  .group-card{width:220px;}
+}
+</style>
+</head>
+<body>
+
+<div id="loading"><div class="spinner"></div><div style="color:var(--muted);font-size:12px;">Firebase 연결 중...</div></div>
+
+<!-- 주제 모달 -->
+<div id="topic-modal">
+  <div class="modal-box">
+    <h3>📌 브레인스토밍 주제 설정</h3>
+    <input class="field" id="modal-topic-input" placeholder="주제를 입력하세요" maxlength="80">
+    <div class="row">
+      <button class="btn-outline" style="flex:1" onclick="closeTopicModal()">취소</button>
+      <button class="btn-primary" style="flex:2" onclick="confirmTopic()">설정하기</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOP BAR -->
+<div id="topbar">
+  <div class="logo">BRAIN·LAB</div>
+  <div class="topic-pill" onclick="openTopicModal()" title="클릭하여 주제 변경">
+    <strong id="topic-display">주제를 설정하세요 (클릭)</strong>
+  </div>
+  <div id="conn-status" class="err">● 연결 중</div>
+  <div class="topbar-stats">
+    아이디어 <b id="stat-ideas">0</b> &nbsp;·&nbsp; 그룹 <b id="stat-groups">0</b> &nbsp;·&nbsp; 참가자 <b id="stat-users">0</b>
+  </div>
+  <div class="mode-tabs">
+    <button class="mode-tab active" onclick="setMode('board',this)">📋 보드</button>
+    <button class="mode-tab" onclick="setMode('summary',this)">📊 요약</button>
+  </div>
+</div>
+
+<!-- WORKSPACE -->
+<div id="workspace">
+
+  <!-- LEFT -->
+  <div id="left-panel">
+    <div class="lp-section">
+      <div class="sec-label">아이디어 입력</div>
+      <input class="field" id="user-name" placeholder="이름" maxlength="10">
+      <div class="gap"></div>
+      <textarea class="field" id="idea-input" placeholder="아이디어를 자유롭게 입력하세요&#10;(좋고 나쁨 없이 OK)" rows="3"></textarea>
+      <div class="gap"></div>
+      <button class="btn-primary" id="submit-btn" onclick="submitIdea()">+ 아이디어 등록</button>
+    </div>
+    <div class="lp-section" style="padding-bottom:10px;">
+      <div class="sec-label" style="margin-bottom:6px;">
+        미분류 아이디어 &nbsp;<span id="ungroup-count" style="color:var(--accent);font-weight:900;">0</span>
+      </div>
+      <div style="font-size:10px;color:var(--muted);">카드를 오른쪽 그룹으로 드래그하세요</div>
+    </div>
+    <div id="idea-pool-wrap"></div>
+  </div>
+
+  <!-- CENTER: 보드 -->
+  <div id="group-board">
+    <div id="board-empty">
+      <div class="big-icon">🗂</div>
+      <p>오른쪽 패널에서<br><b>+ 새 그룹 만들기</b>를 눌러<br>아이디어를 묶어보세요</p>
+    </div>
+    <div id="board-main" style="display:none;width:100%;">
+      <div class="groups-header">
+        <div style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--muted);">드래그로 아이디어를 그룹에 분류하세요</div>
+        <button class="btn-new-group" onclick="createGroup()">＋ 새 그룹 만들기</button>
+      </div>
+      <div id="groups-container"></div>
+    </div>
+  </div>
+
+  <!-- 요약 뷰 -->
+  <div id="summary-view">
+    <div style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--muted);margin-bottom:16px;">📊 그룹별 아이디어 요약</div>
+    <div id="summary-content"></div>
+  </div>
+
+  <!-- RIGHT -->
+  <div id="right-panel">
+    <div class="rp-section">
+      <div class="sec-label">그룹 관리</div>
+      <button class="btn-new-group" style="width:100%;margin-bottom:8px;" onclick="createGroup()">＋ 새 그룹 만들기</button>
+      <button class="btn-outline" onclick="autoGroupByAI()">🤖 AI 자동 분류</button>
+    </div>
+    <div class="rp-section">
+      <div class="sec-label">참가자</div>
+      <div id="participants-list"><div style="color:var(--muted);font-size:11px;">없음</div></div>
+    </div>
+    <div class="rp-section">
+      <div class="sec-label">AI 인사이트</div>
+      <button class="btn-primary" id="ai-btn" onclick="getAIInsight()" style="background:var(--accent3);">✨ 그룹별 분석</button>
+      <div id="ai-result"></div>
+    </div>
+    <div class="rp-section">
+      <div class="sec-label">관리자</div>
+      <button class="btn-danger" onclick="clearAll()">⚠ 전체 초기화</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ═══════════════════════════════════════════
+// Firebase REST API (SDK 없이 fetch로 직접 통신)
+// ═══════════════════════════════════════════
+const DB = FIREBASE_URL.replace(/\/$/, ''); // 끝 슬래시 제거
+
+async function fbGet(path) {
+  const r = await fetch(`${DB}/${path}.json`);
+  if (!r.ok) throw new Error('GET 실패');
+  return r.json();
+}
+async function fbSet(path, data) {
+  const r = await fetch(`${DB}/${path}.json`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data)
+  });
+  if (!r.ok) throw new Error('SET 실패');
+  return r.json();
+}
+async function fbPush(path, data) {
+  const r = await fetch(`${DB}/${path}.json`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data)
+  });
+  if (!r.ok) throw new Error('PUSH 실패');
+  return r.json(); // { name: "-xxxxx" }
+}
+async function fbDelete(path) {
+  await fetch(`${DB}/${path}.json`, { method: 'DELETE' });
+}
+async function fbPatch(path, data) {
+  const r = await fetch(`${DB}/${path}.json`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data)
+  });
+  if (!r.ok) throw new Error('PATCH 실패');
+  return r.json();
+}
+
+// ═══════════════════════════════════════════
+// 상태
+// ═══════════════════════════════════════════
+const MY_ID = localStorage.getItem('bs_myid') || ('u_'+Math.random().toString(36).slice(2,7));
+localStorage.setItem('bs_myid', MY_ID);
+
+let ideas  = {};  // { firebaseKey: ideaObj }
+let groups = {};  // { firebaseKey: groupObj }
+let topic  = '';
+let likedIds = new Set(JSON.parse(localStorage.getItem('bs_liked')||'[]'));
+let currentMode = 'board';
+let dragIdeaId = null;
+let dragIdeaKey = null;
+
+const GROUP_COLORS = ['#c8440c','#1a7a4a','#1a4a8a','#8a4a1a','#4a1a8a','#1a8a7a','#8a1a4a'];
+const AUTHOR_COLORS = ['#c8440c','#1a7a4a','#1a4a8a','#8a1a4a','#4a1a8a','#8a7a1a','#1a7a8a'];
+const authorColorMap = {};
+let acIdx = 0;
+function authorColor(name) {
+  if (!authorColorMap[name]) { authorColorMap[name] = AUTHOR_COLORS[acIdx % AUTHOR_COLORS.length]; acIdx++; }
+  return authorColorMap[name];
+}
+
+// ═══════════════════════════════════════════
+// 데이터 로드 & 실시간 폴링
+// ═══════════════════════════════════════════
+async function loadAll() {
+  const [rawIdeas, rawGroups, rawTopic] = await Promise.all([
+    fbGet('ideas').catch(()=>null),
+    fbGet('groups').catch(()=>null),
+    fbGet('topic').catch(()=>null),
+  ]);
+  ideas  = rawIdeas  || {};
+  groups = rawGroups || {};
+  topic  = rawTopic  || '';
+}
+
+function setConnStatus(ok) {
+  const el = document.getElementById('conn-status');
+  el.textContent = ok ? '● 연결됨' : '● 연결 오류';
+  el.className = ok ? 'ok' : 'err';
+}
+
+// ═══════════════════════════════════════════
+// 주제
+// ═══════════════════════════════════════════
+function openTopicModal() {
+  document.getElementById('modal-topic-input').value = topic;
+  document.getElementById('topic-modal').classList.add('open');
+  setTimeout(() => document.getElementById('modal-topic-input').focus(), 100);
+}
+function closeTopicModal() { document.getElementById('topic-modal').classList.remove('open'); }
+async function confirmTopic() {
+  const v = document.getElementById('modal-topic-input').value.trim();
+  if (!v) { showToast('주제를 입력해주세요'); return; }
+  topic = v;
+  await fbSet('topic', v);
+  document.getElementById('topic-display').textContent = v;
+  closeTopicModal();
+  showToast('✅ 주제 설정 완료');
+}
+document.getElementById('modal-topic-input').addEventListener('keydown', e => { if (e.key === 'Enter') confirmTopic(); });
+
+// ═══════════════════════════════════════════
+// 아이디어 제출
+// ═══════════════════════════════════════════
+async function submitIdea() {
+  const name = document.getElementById('user-name').value.trim();
+  const text = document.getElementById('idea-input').value.trim();
+  if (!name) { showToast('이름을 입력하세요'); return; }
+  if (!text)  { showToast('아이디어를 입력하세요'); return; }
+
+  const btn = document.getElementById('submit-btn');
+  btn.disabled = true; btn.textContent = '등록 중...';
+
+  try {
+    await fbPush('ideas', {
+      authorId: MY_ID, author: name,
+      text, time: Date.now(), likes: 0, groupId: null
+    });
+    document.getElementById('idea-input').value = '';
+    showToast('💡 등록!');
+  } catch { showToast('❌ 등록 실패'); }
+
+  btn.disabled = false; btn.textContent = '+ 아이디어 등록';
+}
+document.getElementById('idea-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submitIdea(); }
+});
+
+// ═══════════════════════════════════════════
+// 그룹 CRUD
+// ═══════════════════════════════════════════
+const usedColors = {};
+function nextColor() {
+  const used = Object.values(groups).map(g => g.color);
+  return GROUP_COLORS.find(c => !used.includes(c)) || GROUP_COLORS[Object.keys(groups).length % GROUP_COLORS.length];
+}
+
+async function createGroup(name = '') {
+  const g = { name: name || `그룹 ${Object.keys(groups).length + 1}`, color: nextColor() };
+  await fbPush('groups', g);
+  showToast('그룹 만들어짐');
+}
+
+async function renameGroup(key, name) {
+  if (!name.trim()) return;
+  await fbPatch(`groups/${key}`, { name: name.trim() });
+}
+
+async function deleteGroup(key) {
+  if (!confirm('그룹을 삭제하면 아이디어는 미분류로 돌아갑니다. 계속할까요?')) return;
+  await fbDelete(`groups/${key}`);
+  // 해당 그룹의 아이디어를 미분류로
+  const tasks = Object.entries(ideas)
+    .filter(([,i]) => i.groupId === key)
+    .map(([k]) => fbPatch(`ideas/${k}`, { groupId: null }));
+  await Promise.all(tasks);
+  showToast('그룹 삭제됨');
+}
+
+async function removeFromGroup(key) {
+  await fbPatch(`ideas/${key}`, { groupId: null });
+}
+
+async function moveToGroup(ideaKey, groupKey) {
+  await fbPatch(`ideas/${ideaKey}`, { groupId: groupKey });
+}
+
+// ═══════════════════════════════════════════
+// 좋아요
+// ═══════════════════════════════════════════
+async function toggleLike(key) {
+  const idea = ideas[key]; if (!idea) return;
+  const liked = likedIds.has(key);
+  if (liked) { likedIds.delete(key); } else { likedIds.add(key); }
+  localStorage.setItem('bs_liked', JSON.stringify([...likedIds]));
+  await fbPatch(`ideas/${key}`, { likes: Math.max(0, (idea.likes || 0) + (liked ? -1 : 1)) });
+}
+
+// ═══════════════════════════════════════════
+// AI 자동 분류
+// ═══════════════════════════════════════════
+async function autoGroupByAI() {
+  const ungrouped = Object.entries(ideas).filter(([,i]) => !i.groupId);
+  if (ungrouped.length < 2) { showToast('미분류 아이디어가 2개 이상 있어야 해요'); return; }
+  showToast('🤖 AI가 분류 중...');
+
+  const list = ungrouped.map(([k, i]) => `${k}|||${i.text}`).join('\n');
+  const topicStr = topic || '(주제 미설정)';
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514', max_tokens: 1000,
+        messages: [{ role: 'user', content: `브레인스토밍 주제: "${topicStr}"\n\n아이디어를 2~5개 카테고리로 분류하세요.\nJSON만 출력: {"groups":[{"name":"카테고리명","ids":["ID",...]},...]}\n\n목록 (ID|||내용):\n${list}` }]
+      })
+    });
+    const data = await res.json();
+    const parsed = JSON.parse(data.content[0].text.replace(/```json|```/g, '').trim());
+
+    const tasks = [];
+    for (const [idx, g] of parsed.groups.entries()) {
+      const gRes = await fbPush('groups', { name: g.name, color: GROUP_COLORS[idx % GROUP_COLORS.length] });
+      const gKey = gRes.name;
+      g.ids.forEach(iid => { tasks.push(fbPatch(`ideas/${iid}`, { groupId: gKey })); });
+    }
+    await Promise.all(tasks);
+    showToast('✅ AI 자동 분류 완료!');
+  } catch (e) {
+    showToast('❌ 분류 실패'); console.error(e);
+  }
+}
+
+// ═══════════════════════════════════════════
+// AI 인사이트
+// ═══════════════════════════════════════════
+async function getAIInsight() {
+  if (Object.keys(ideas).length < 2) { showToast('아이디어가 2개 이상 있어야 해요'); return; }
+  const btn = document.getElementById('ai-btn');
+  const res = document.getElementById('ai-result');
+  btn.disabled = true; btn.textContent = '분석 중...';
+  res.style.display = 'block'; res.textContent = '⏳ 분석 중...';
+
+  const grouped = Object.values(groups).map(g => {
+    const gi = Object.values(ideas).filter(i => i.groupId && groups[i.groupId] === g);
+    return `[${g.name}]: ${gi.map(i => i.text).join(' / ')}`;
+  }).join('\n');
+  const ug = Object.values(ideas).filter(i => !i.groupId);
+  const prompt = `주제: "${topic||'미설정'}"\n${grouped}\n${ug.length ? `[미분류]: ${ug.map(i=>i.text).join(' / ')}` : ''}\n\n200자 내로 분석: 1)각 그룹 핵심 2)가장 실현 가능한 아이디어 3)추가 탐색 방향`;
+
+  try {
+    const r = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model: 'claude-sonnet-4-20250514', max_tokens: 1000, messages: [{ role: 'user', content: prompt }] })
+    });
+    const d = await r.json();
+    res.textContent = d.content?.[0]?.text || '결과 없음';
+  } catch { res.textContent = '❌ 오류 발생'; }
+  btn.disabled = false; btn.textContent = '✨ 그룹별 분석';
+}
+
+// ═══════════════════════════════════════════
+// 초기화
+// ═══════════════════════════════════════════
+async function clearAll() {
+  if (!confirm('모든 아이디어와 그룹을 삭제합니다. 계속할까요?')) return;
+  await Promise.all([fbDelete('ideas'), fbDelete('groups')]);
+  likedIds = new Set(); localStorage.setItem('bs_liked', '[]');
+  showToast('🗑 초기화 완료');
+}
+
+// ═══════════════════════════════════════════
+// 드래그 앤 드롭
+// ═══════════════════════════════════════════
+function makeDraggable(el, ideaKey) {
+  el.setAttribute('draggable', 'true');
+  el.addEventListener('dragstart', e => {
+    dragIdeaKey = ideaKey;
+    el.classList.add('dragging');
+    e.dataTransfer.effectAllowed = 'move';
+  });
+  el.addEventListener('dragend', () => {
+    dragIdeaKey = null;
+    el.classList.remove('dragging');
+    document.querySelectorAll('.drag-over,.drag-over-zone').forEach(x => x.classList.remove('drag-over', 'drag-over-zone'));
+  });
+}
+
+function makeDropZone(el, groupKey) {
+  el.addEventListener('dragover', e => {
+    if (!dragIdeaKey) return;
+    e.preventDefault(); e.dataTransfer.dropEffect = 'move';
+    el.classList.add('drag-over-zone');
+    el.closest('.group-card')?.classList.add('drag-over');
+  });
+  el.addEventListener('dragleave', () => {
+    el.classList.remove('drag-over-zone');
+    el.closest('.group-card')?.classList.remove('drag-over');
+  });
+  el.addEventListener('drop', async e => {
+    e.preventDefault();
+    el.classList.remove('drag-over-zone');
+    el.closest('.group-card')?.classList.remove('drag-over');
+    if (dragIdeaKey) await moveToGroup(dragIdeaKey, groupKey);
+  });
+}
+
+// ═══════════════════════════════════════════
+// 렌더링
+// ═══════════════════════════════════════════
+function render() {
+  renderTopbar();
+  renderPool();
+  renderGroups();
+  renderParticipants();
+  if (currentMode === 'summary') renderSummary();
+}
+
+function renderTopbar() {
+  document.getElementById('topic-display').textContent = topic || '주제를 설정하세요 (클릭)';
+  document.getElementById('stat-ideas').textContent  = Object.keys(ideas).length;
+  document.getElementById('stat-groups').textContent = Object.keys(groups).length;
+  const users = [...new Set(Object.values(ideas).map(i => i.author))];
+  document.getElementById('stat-users').textContent = users.length;
+}
+
+function renderPool() {
+  const wrap = document.getElementById('idea-pool-wrap');
+  const entries = Object.entries(ideas).sort(([,a],[,b]) => b.time - a.time);
+  const ungrouped = entries.filter(([,i]) => !i.groupId);
+  document.getElementById('ungroup-count').textContent = ungrouped.length;
+
+  if (entries.length === 0) {
+    wrap.innerHTML = '<div style="text-align:center;padding:40px 0;font-size:12px;color:var(--muted);">아직 아이디어가 없어요</div>';
+    return;
+  }
+  wrap.innerHTML = entries.map(([key, idea]) => {
+    const col = authorColor(idea.author);
+    const isLiked = likedIds.has(key);
+    const t = new Date(idea.time);
+    const ts = `${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')}`;
+    const g = idea.groupId ? groups[idea.groupId] : null;
+    const isMine = idea.authorId === MY_ID;
+    return `<div class="pool-card ${idea.groupId ? 'in-group' : ''}" id="pc-${key}" data-key="${key}">
+      <div class="pc-author" style="color:${col}">${escHtml(idea.author)}${isMine ? ' ★' : ''}</div>
+      <div class="pc-text">${escHtml(idea.text)}</div>
+      ${g ? `<div class="group-tag" style="background:${g.color}22;color:${g.color}"># ${escHtml(g.name)}</div>` : ''}
+      <div class="pc-foot">
+        <span class="pc-time">${ts}</span>
+        <button class="like-btn ${isLiked ? 'liked' : ''}" onclick="event.stopPropagation();toggleLike('${key}')">★ ${idea.likes || 0}</button>
+      </div>
+    </div>`;
+  }).join('');
+
+  entries.forEach(([key]) => {
+    const el = document.getElementById('pc-' + key);
+    if (el) makeDraggable(el, key);
+  });
+}
+
+function renderGroups() {
+  const container = document.getElementById('groups-container');
+  const boardEmpty = document.getElementById('board-empty');
+  const boardMain  = document.getElementById('board-main');
+  const gEntries   = Object.entries(groups);
+
+  if (gEntries.length === 0) {
+    boardEmpty.style.display = 'flex'; boardMain.style.display = 'none'; return;
+  }
+  boardEmpty.style.display = 'none'; boardMain.style.display = 'block';
+
+  container.innerHTML = gEntries.map(([gKey, g]) => {
+    const gIdeas = Object.entries(ideas).filter(([,i]) => i.groupId === gKey);
+    return `<div class="group-card" id="gc-${gKey}">
+      <div class="gc-header">
+        <div class="gc-color" style="background:${g.color}"></div>
+        <input class="gc-name" value="${escHtml(g.name)}" maxlength="20"
+          onblur="renameGroup('${gKey}',this.value)"
+          onkeydown="if(event.key==='Enter')this.blur()">
+        <span class="gc-count">${gIdeas.length}개</span>
+        <button class="gc-del" onclick="deleteGroup('${gKey}')">✕</button>
+      </div>
+      <div class="gc-drop-zone" id="dz-${gKey}">
+        ${gIdeas.length === 0
+          ? '<div class="gc-drop-hint">여기로 드래그하세요</div>'
+          : gIdeas.map(([iKey, idea]) => `
+            <div class="gc-idea" id="gi-${iKey}" data-key="${iKey}">
+              <div class="gi-author" style="color:${authorColor(idea.author)}">${escHtml(idea.author)}</div>
+              ${escHtml(idea.text)}
+              <button class="gi-remove" onclick="removeFromGroup('${iKey}')">↩</button>
+            </div>`).join('')
+        }
+      </div>
+    </div>`;
+  }).join('');
+
+  gEntries.forEach(([gKey]) => {
+    const dz = document.getElementById('dz-' + gKey);
+    if (dz) makeDropZone(dz, gKey);
+    Object.entries(ideas).filter(([,i]) => i.groupId === gKey).forEach(([iKey]) => {
+      const el = document.getElementById('gi-' + iKey);
+      if (el) makeDraggable(el, iKey);
+    });
+  });
+}
+
+function renderParticipants() {
+  const el = document.getElementById('participants-list');
+  const vals = Object.values(ideas);
+  const users = [...new Set(vals.map(i => i.author))];
+  if (users.length === 0) { el.innerHTML = '<div style="color:var(--muted);font-size:11px;">없음</div>'; return; }
+  const cnt = {};
+  vals.forEach(i => { cnt[i.author] = (cnt[i.author] || 0) + 1; });
+  el.innerHTML = users.map(u => `
+    <div class="p-item">
+      <div><span class="p-dot" style="background:${authorColor(u)}"></span>${escHtml(u)}</div>
+      <span class="p-cnt">${cnt[u]}</span>
+    </div>`).join('');
+}
+
+function renderSummary() {
+  const el = document.getElementById('summary-content');
+  const gEntries = Object.entries(groups);
+  let html = '';
+  gEntries.forEach(([gKey, g]) => {
+    const gi = Object.entries(ideas).filter(([,i]) => i.groupId === gKey);
+    html += `<div class="sv-group">
+      <div class="sv-group-title"><span class="sv-dot" style="background:${g.color}"></span>${escHtml(g.name)} <span style="font-size:11px;color:var(--muted);font-weight:400;">(${gi.length}개)</span></div>
+      <div class="sv-ideas">${gi.map(([,i]) => `<span class="sv-chip">${escHtml(i.text)}</span>`).join('') || '<span style="color:var(--muted);font-size:12px;">아이디어 없음</span>'}</div>
+    </div>`;
+  });
+  const ug = Object.entries(ideas).filter(([,i]) => !i.groupId);
+  if (ug.length > 0) {
+    html += `<div class="sv-group">
+      <div class="sv-group-title"><span class="sv-dot" style="background:var(--muted)"></span>미분류 (${ug.length}개)</div>
+      <div class="sv-ideas">${ug.map(([,i]) => `<span class="sv-chip">${escHtml(i.text)}</span>`).join('')}</div>
+    </div>`;
+  }
+  if (!html) html = '<div style="color:var(--muted);font-size:13px;">그룹이 없습니다</div>';
+  el.innerHTML = html;
+}
+
+// ═══════════════════════════════════════════
+// 모드 전환
+// ═══════════════════════════════════════════
+function setMode(mode, btn) {
+  currentMode = mode;
+  document.querySelectorAll('.mode-tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  const board = document.getElementById('group-board');
+  const summ  = document.getElementById('summary-view');
+  if (mode === 'board') { board.style.display = 'flex'; summ.style.display = 'none'; }
+  else { board.style.display = 'none'; summ.style.display = 'block'; renderSummary(); }
+}
+
+// ═══════════════════════════════════════════
+// 유틸
+// ═══════════════════════════════════════════
+function escHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>');
+}
+let toastTimer;
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+// ═══════════════════════════════════════════
+// 폴링 & 초기화
+// ═══════════════════════════════════════════
+async function poll() {
+  try {
+    await loadAll();
+    setConnStatus(true);
+    render();
+  } catch {
+    setConnStatus(false);
+  }
+}
+
+async function init() {
+  try {
+    await loadAll();
+    setConnStatus(true);
+    render();
+  } catch {
+    setConnStatus(false);
+    document.querySelector('#loading div:last-child').textContent = '❌ Firebase URL을 확인해주세요';
+    setTimeout(() => document.getElementById('loading').classList.add('hide'), 2000);
+  }
+  document.getElementById('loading').classList.add('hide');
+  setInterval(poll, 3000);
+}
+init();
+</script>
+</body>
+</html>
